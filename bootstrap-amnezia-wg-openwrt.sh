@@ -3,6 +3,12 @@
 # AmneziaWG Installer for OpenWrt
 # Based on https://github.com/Slava-Shchipunov/awg-openwrt
 # Packages source: https://github.com/konstantin-uvarov/awg-openwrt
+#
+# IMPORTANT: Interface names must follow the 'awg*' pattern (awg0, awg1, awg2, etc.)
+# This naming convention is required for sing-box client config generation in
+# docker-sing-box project. The init.sh script scans for awg* interfaces and
+# generates corresponding amnezia-awg*-out outbounds.
+# See: https://github.com/your-repo/docker-sing-box/scripts/init.sh
 
 # Colors
 GREEN='\033[32;1m'
@@ -95,11 +101,24 @@ install_awg_packages() {
 
 configure_interface() {
     DEFAULT_IFACE="awg0"
-    
+
     printf "\n${GREEN}Interface Configuration${NC}\n"
+    printf "IMPORTANT: Interface names must follow the 'awg*' pattern (awg0, awg1, awg2, etc.)\n"
+    printf "This naming is required for sing-box client config generation.\n\n"
     printf "Enter interface name [%s]: " "$DEFAULT_IFACE"
     read -r input_iface
     INTERFACE_NAME="${input_iface:-$DEFAULT_IFACE}"
+
+    # Validate interface name follows awg* pattern
+    case "$INTERFACE_NAME" in
+        awg[0-9]|awg[0-9][0-9])
+            ;;
+        *)
+            log_error "Interface name '$INTERFACE_NAME' does not follow the required 'awg*' pattern!"
+            printf "Using default: %s\n" "$DEFAULT_IFACE"
+            INTERFACE_NAME="$DEFAULT_IFACE"
+            ;;
+    esac
 
     # Check if interface exists
     if uci -q get network."$INTERFACE_NAME" >/dev/null 2>&1; then
