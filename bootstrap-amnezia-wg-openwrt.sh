@@ -9,6 +9,12 @@
 # docker-sing-box project. The init.sh script scans for awg* interfaces and
 # generates corresponding amnezia-awg*-out outbounds.
 # See: https://github.com/your-repo/docker-sing-box/scripts/init.sh
+#
+# PROTOCOL LIMIT: OpenWrt packages top out at AmneziaWG 2.0 (no AWG 3.x kmod
+# exists yet). Configs using 3.x-only keys (HeaderProtectionKey, RandomTrailers,
+# ContentPaddingAddition) will not work. docker-amnezia-wg servers run the 3.1
+# image in 1.0-compatible mode for exactly this reason - see
+# docker-amnezia-wg/docs/workflow-awg3-upgrade.md
 
 # Colors
 GREEN='\033[32;1m'
@@ -225,6 +231,7 @@ printf "\nNext steps:\n"
 printf "1. Go to LuCI -> Network -> Interfaces\n"
 printf "2. Edit the AmneziaWG interface (or create new with protocol 'AmneziaWG VPN')\n"
 printf "3. Click 'Load configuration' and import your .conf file\n"
+printf "   (AWG 1.0/2.0 params only - 3.x keys like HeaderProtectionKey are unsupported)\n"
 printf "4. Go to Peers tab -> Edit peer -> Enable 'Route Allowed IPs'\n"
 printf "5. Save & Apply, then restart network\n"
 printf "\nDocumentation: https://docs.amnezia.org/documentation/instructions/openwrt-os-awg/\n\n"

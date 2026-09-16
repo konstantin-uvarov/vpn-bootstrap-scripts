@@ -17,6 +17,8 @@ curl -sSL <URL>/bootstrap-open-vpn.sh | bash
 - **`bootstrap-sing-box.sh`** – Installs prerequisites and clones/runs `docker-sing-box` (`make start`)
 - **`bootstrap-amnezia-wg-openwrt.sh`** – Installs AmneziaWG on OpenWrt routers (POSIX `sh`, not bash). Interface names **must** follow the `awg*` pattern (e.g. `awg0`, `awg1`) — required by `docker-sing-box` init script which scans for `awg*` interfaces to generate outbound configs.
 
+**AmneziaWG protocol versions:** `bootstrap-amnezia-wg.sh` is image-agnostic. It deploys whatever `docker-amnezia-wg` pins (currently `amneziavpn/amneziawg-go:3.1.20260828`, run in 1.0-compatible mode). OpenWrt packages only support AWG 2.0, so routers can't use 3.x-only params. Details: `docker-amnezia-wg/docs/workflow-awg3-upgrade.md`.
+
 The four bash scripts share the same structure and conventions. The OpenWrt script is a standalone POSIX sh installer with its own simpler logging.
 
 ## Conventions
