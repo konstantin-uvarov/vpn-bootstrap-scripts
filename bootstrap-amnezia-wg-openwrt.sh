@@ -8,13 +8,14 @@
 # This naming convention is required for sing-box client config generation in
 # docker-sing-box project. The init.sh script scans for awg* interfaces and
 # generates corresponding amnezia-awg*-out outbounds.
-# See: https://github.com/your-repo/docker-sing-box/scripts/init.sh
+# See: https://github.com/konstantin-uvarov/docker-sing-box/scripts/init.sh
 #
-# PROTOCOL LIMIT: OpenWrt packages top out at AmneziaWG 2.0 (no AWG 3.x kmod
-# exists yet). Configs using 3.x-only keys (HeaderProtectionKey, RandomTrailers,
-# ContentPaddingAddition) will not work. docker-amnezia-wg servers run the 3.1
-# image in 1.0-compatible mode for exactly this reason - see
-# docker-amnezia-wg/docs/workflow-awg3-upgrade.md
+# PROTOCOL VERSION: Builds in konstantin-uvarov/awg-openwrt (synced with
+# Slava-Shchipunov/awg-openwrt 03b6226 + 22ccd8a) provide AmneziaWG 3.1
+# (kmod-amneziawg 3.1.20260906, amneziawg-tools 3.1.20260812,
+# luci-proto-amneziawg 3.1.0) for OpenWrt 24.10.5 (mediatek/filogic), >= 24.10.8,
+# and >= 25.12.5, supporting HeaderProtectionKey, ContentPaddingAddition, and
+# RandomTrailers. See docker-amnezia-wg/docs/workflow-awg3-upgrade.md.
 
 # Colors
 GREEN='\033[32;1m'
@@ -45,16 +46,22 @@ install_awg_packages() {
     PKGPOSTFIX="_v${VERSION}_${PKGARCH}_${TARGET}_${SUBTARGET}.ipk"
     BASE_URL="https://github.com/konstantin-uvarov/awg-openwrt/releases/download/"
 
-    # Determine AWG protocol version (2.0 for OpenWrt >= 23.05.6 or >= 24.10.3)
+    # Determine AWG protocol version (3.1 for >= 25.12.5, >= 24.10.8, or our 24.10.5 mediatek/filogic fork build)
     AWG_VERSION="1.0"
     MAJOR_VERSION=$(echo "$VERSION" | cut -d '.' -f 1)
     MINOR_VERSION=$(echo "$VERSION" | cut -d '.' -f 2)
     PATCH_VERSION=$(echo "$VERSION" | cut -d '.' -f 3)
 
-    if [ "$MAJOR_VERSION" -gt 24 ] || \
+    if [ "$MAJOR_VERSION" -gt 25 ] || \
+       [ "$MAJOR_VERSION" -eq 25 -a "$MINOR_VERSION" -gt 12 ] || \
+       [ "$MAJOR_VERSION" -eq 25 -a "$MINOR_VERSION" -eq 12 -a "$PATCH_VERSION" -ge 5 ] || \
        [ "$MAJOR_VERSION" -eq 24 -a "$MINOR_VERSION" -gt 10 ] || \
-       [ "$MAJOR_VERSION" -eq 24 -a "$MINOR_VERSION" -eq 10 -a "$PATCH_VERSION" -ge 3 ] || \
-       [ "$MAJOR_VERSION" -eq 23 -a "$MINOR_VERSION" -eq 5 -a "$PATCH_VERSION" -ge 6 ]; then
+       [ "$MAJOR_VERSION" -eq 24 -a "$MINOR_VERSION" -eq 10 -a "$PATCH_VERSION" -ge 8 ] || \
+       [ "$VERSION" = "24.10.5" -a "$TARGET" = "mediatek" -a "$SUBTARGET" = "filogic" ]; then
+        AWG_VERSION="3.1"
+        LUCI_PACKAGE_NAME="luci-proto-amneziawg"
+    elif [ "$MAJOR_VERSION" -eq 24 -a "$MINOR_VERSION" -eq 10 -a "$PATCH_VERSION" -ge 3 ] || \
+         [ "$MAJOR_VERSION" -eq 23 -a "$MINOR_VERSION" -eq 5 -a "$PATCH_VERSION" -ge 6 ]; then
         AWG_VERSION="2.0"
         LUCI_PACKAGE_NAME="luci-proto-amneziawg"
     else
@@ -183,7 +190,7 @@ configure_interface() {
             uci add firewall zone >/dev/null
             uci set firewall.@zone[-1].name="$ZONE_NAME"
             uci set firewall.@zone[-1].network="$INTERFACE_NAME"
-            uci set firewall.@zone[-1].input='REJECT'
+            uci set firewall.@zone[-1].input='ACCEPT'
             uci set firewall.@zone[-1].output='ACCEPT'
             uci set firewall.@zone[-1].forward='REJECT'
             uci set firewall.@zone[-1].masq='1'
@@ -231,9 +238,9 @@ printf "\nNext steps:\n"
 printf "1. Go to LuCI -> Network -> Interfaces\n"
 printf "2. Edit the AmneziaWG interface (or create new with protocol 'AmneziaWG VPN')\n"
 printf "3. Click 'Load configuration' and import your .conf file\n"
-printf "   (AWG 1.0/2.0 params only - 3.x keys like HeaderProtectionKey are unsupported)\n"
-printf "4. Go to Peers tab -> Edit peer -> Enable 'Route Allowed IPs'\n"
-printf "5. Save & Apply, then restart network\n"
+printf "   (AWG 3.1 keys HeaderProtectionKey / ContentPaddingAddition / RandomTrailers supported on AWG 3.1 builds)\n"
+printf "4. Go to Peers tab -> Edit peer -> Enable 'Route Allowed IPs' (leave off if routing via sing-box bind_interface)\n"
+printf "5. Save & Apply; reboot router after first install so netifd registers the new protocol handler\n"
 printf "\nDocumentation: https://docs.amnezia.org/documentation/instructions/openwrt-os-awg/\n\n"
 
 printf "Restart network now? (y/n) [n]: "

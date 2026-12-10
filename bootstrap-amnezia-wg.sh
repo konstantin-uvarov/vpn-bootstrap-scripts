@@ -321,7 +321,8 @@ main() {
     log_success "Bootstrap complete!"
     echo "" >&2
     echo "Next steps:" >&2
-    echo "  - Scan QR code with AmneziaVPN app >= 5.0.1.5 (not WireGuard!)" >&2
+    echo "  - Server initialized with AmneziaWG 3.1 by default (HeaderProtectionKey + RandomTrailers)" >&2
+    echo "  - Scan QR code with AmneziaVPN app >= 5.0.1.5 (not standard WireGuard!)" >&2
     echo "  - Add more peers: make add-peer NAME=<name>" >&2
     echo "  - View status: make status" >&2
     echo "  - View logs: make logs" >&2
