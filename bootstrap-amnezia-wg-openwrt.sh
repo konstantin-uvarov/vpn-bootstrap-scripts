@@ -175,7 +175,20 @@ configure_interface() {
 
     uci set network."$INTERFACE_NAME"=interface
     uci set network."$INTERFACE_NAME".proto='amneziawg'
-    log_info "Interface '$INTERFACE_NAME' created (proto=amneziawg)"
+    uci set network."$INTERFACE_NAME".mtu='1280'
+    # FwMark + pre-9000 policy rule ensures kmod-amneziawg outer UDP packets bypass
+    # sing-box's auto_route table 2022 (singtun0), avoiding double-tunneling and
+    # self-encapsulation loops when proxy-out selects amnezia-awg*-out.
+    uci set network."$INTERFACE_NAME".fwmark='0x51820'
+    uci set network.awg_wan_bypass=rule
+    uci set network.awg_wan_bypass.mark='0x51820'
+    uci set network.awg_wan_bypass.lookup='main'
+    uci set network.awg_wan_bypass.priority='90'
+    uci set network.awg_wan_bypass6=rule6
+    uci set network.awg_wan_bypass6.mark='0x51820'
+    uci set network.awg_wan_bypass6.lookup='main'
+    uci set network.awg_wan_bypass6.priority='90'
+    log_info "Interface '$INTERFACE_NAME' created (proto=amneziawg, mtu=1280, fwmark=0x51820 -> main)"
 
     # Create firewall zone
     ZONE_NAME="$INTERFACE_NAME"
